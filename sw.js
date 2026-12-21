@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kyt-v122';
+const CACHE_NAME = 'kyt-v123';
 
 // Big third-party files (the PDF library and the Hindi font) live in their own cache, which a release does not
 // wipe, so they are downloaded once and then work offline.
@@ -32,6 +32,7 @@ const APP_SHELL = [
   './js/store.js',
   './js/backup.js',
   './js/footer.js',
+  './js/counter.js',
   './js/clock.js',
   './js/carousel.js',
   './js/config.js',
@@ -97,6 +98,8 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   // Non-GET requests bypass the cache
   if (event.request.method !== 'GET') return;
+  // The visit counter's requests (js/counter.js) go straight to the network: never cached, never held up by the 2 s timeout.
+  if (/(^|\.)goatcounter\.com$/.test(new URL(event.request.url).hostname)) return;
 
   const fetchWithTimeout = (request, timeoutMs = 2000) => {
     return new Promise((resolve, reject) => {

@@ -22,6 +22,7 @@ Set KYT_CHROMIUM=/path/to/chrome to use an existing browser binary.
 | 10-access-gates | `access` notes are well formed and sourced, no day trip to a trek place, the city sheet and Day Plan warn |
 | 11-before-you-go | `beforeYouGo` entries have an official site, a check month and a source on every item, the city sheet shows them under the access note, city cards carry a cue only where notes exist |
 | 16-journey | celebrations on quest completion, first stamp and trip-end stamps, quiet toast otherwise, next-quest card, quest to new virtual trip, quest chips on the city sheet, calls to action on shared views, shared Passport link and invitation |
+| 17-counter | the visit counter is off outside vividnova.com, sends the page name only (nothing after ? or #), is silent for Do Not Track, Global Privacy Control and the opt-out, the Save & Open switch, file save/open counted with no trip data, event names cleaned, the service worker never caches counter requests |
 
 Note: tests that reload the page wait for the IndexedDB write to settle first (`waitForSaved` in helpers.js); without that pause a reload within a few ms of a save was seen to return the old value about 1 run in 40.
 

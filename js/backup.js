@@ -278,6 +278,7 @@ window.KYT.backup = (() => {
         try { await navigator.share({ files: [file], title: 'My KYT trips' }); }
         catch (e) { if (e && e.name === 'AbortError') return null; throw e; }
         markSaved(backup.createdAt);
+        try { if (window.KYT_COUNT) KYT_COUNT('file/save'); } catch (e) { /* anonymous tap count, see js/counter.js */ }
         return { ...summary(backup), method: 'share', name };
       }
     }
@@ -288,9 +289,12 @@ window.KYT.backup = (() => {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     markSaved(backup.createdAt);
+    try { if (window.KYT_COUNT) KYT_COUNT('file/save'); } catch (e) { /* anonymous tap count, see js/counter.js */ }
     return { ...summary(backup), method: 'download', name };
   }
   const downloadBackup = saveToFile;
+
+  const countOpen = () => { try { if (window.KYT_COUNT) KYT_COUNT('file/open'); } catch (e) { /* anonymous tap count, see js/counter.js */ } };
 
   // ── restore ───────────────────────────────────────────────────────────────
   /** Returns {ok:true, summary} or {ok:false, reason}. `confirmFn` lets tests skip the browser confirm(). */
@@ -316,7 +320,7 @@ window.KYT.backup = (() => {
     else mode = window.confirm(lines.join('\n'));
     if (mode === true) mode = 'replace';
     if (mode !== 'replace' && mode !== 'merge') return { ok: false, reason: 'cancelled' };
-    if (mode === 'merge') return mergeFile(b, s);
+    if (mode === 'merge') { const r = await mergeFile(b, s); if (r && r.ok) countOpen(); return r; }
 
     if (!safeSet(KEYS.passport, JSON.stringify(b.passport)) || !safeSet(KEYS.vtrips, JSON.stringify(b.virtualTrips))) {
       return { ok: false, reason: 'There is not enough space on this device to open this file. Nothing else was changed.' };
@@ -333,6 +337,7 @@ window.KYT.backup = (() => {
     }
     if (window.KYT.pastTrips && Array.isArray(b.pastTrips)) { try { await KYT.pastTrips.replaceAll(b.pastTrips); } catch (e) { /* the rest was opened */ } }
     markSaved(b.createdAt);                                  // what is on screen now is exactly what the file holds
+    countOpen();
     return { ok: true, summary: s, mode: 'replace' };
   }
 
@@ -455,8 +460,10 @@ window.KYT.backup = (() => {
         <p style="margin:6px 0 0;font-size:12.5px;line-height:1.6;color:#334155">
         ${t.local ? '✓' : '✗'} Settings and passport storage ${t.local ? 'works' : 'is blocked or full'} · ${t.idb ? '✓' : '✗'} Trip storage ${t.idb ? 'works' : 'is blocked or full'}<br>
         Running as ${esc(t.mode)} · ${t.passportCities} ${t.passportCities === 1 ? 'city' : 'cities'} stamped here${prot ? '<br>' + esc(prot) : ''}<br>
-        <span style="color:#64748B">The installed app and the browser keep separate data. Save in one, then Open the file in the other, to move your trips across.</span></p></details>
+        <span style="color:#64748B">The installed app and the browser keep separate data. Save in one, then Open the file in the other, to move your trips across.</span></p>
+        <p style="margin:8px 0 0;font-size:12.5px;line-height:1.6;color:#334155">We count visits anonymously: which page was opened, never your trips, places or photos, and no cookies. <span id="kyt-count-opt"></span></p></details>
       <button type="button" id="kyt-backup-close" style="${QUIET}">Close</button>`);
+    try { if (window.KYT_COUNT_MOUNT) KYT_COUNT_MOUNT(wrap.querySelector('#kyt-count-opt')); } catch (e) { /* the switch is optional */ }
     const msg = wrap.querySelector('#kyt-backup-msg');
     const say = (t, bad) => { msg.textContent = t; msg.style.color = bad ? '#B91C1C' : '#047857'; };
     wrap.addEventListener('click', e => { if (e.target === wrap) wrap.remove(); });

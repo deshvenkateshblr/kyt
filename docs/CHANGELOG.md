@@ -557,3 +557,10 @@ What has been built, newest last. Open work lives in [TODO.md](TODO.md); design 
     - **Shared Passport cards lead in.** The picture now carries "How much of India have you seen? Stamp yours free: vividnova.com/kyt"; the share text and a new "Copy link" button carry `visited.html?from=share&quest=<the sender's nearest quest>`. That link opens Passport with an invitation banner ("A friend shared their India passport"), "Try this quest" and "Browse quests".
     - **Review fix.** Four curated-trip tests had gone stale (the list grew from 3 trips to 10, and the page gained a "Featured Travel Itineraries" link block); they now read `#trips-grid` and pick the Tirupati card by title.
     - **Tests:** `16-journey.test.js` (9 tests).
+
+91. **Anonymous visit counter via GoatCounter (service worker cache `kyt-v123`)**
+    - **What.** `js/counter.js` counts page views and two taps (`file/save`, `file/open`) through GoatCounter, the same design as KYH and KYF: no cookies, no personal data, live only on `vividnova.com`, silent for Do Not Track, Global Privacy Control and the person's own switch. Site code `vividnova` (shared with the other Vividnova apps; KYT paths start `/kyt/`); empty `CODE` to switch off.
+    - **Privacy.** It sends the page path only, never anything after `?` or `#` (shared trips and passports travel there), plus the page title and the referring site's address. Never trips, places, notes, photos, tickets or file contents. Event names are reduced to lowercase letters, digits, `/` and `-`.
+    - **Switch.** Save & Open > About this device has a plain sentence about counting and a "Do not count my visits" button (stored as `kyt_nocount`; `backup.js` calls `KYT_COUNT_MOUNT` each time the sheet opens).
+    - **Service worker.** `sw.js` now lets `goatcounter.com` requests go straight to the network (they would otherwise be cached by the network-first handler and held to its 2 s timeout), and `counter.js` is in the app shell so every page still loads offline.
+    - **Tests:** `17-counter.test.js` (8 tests), including one that fails if the service worker starts caching counter requests.
