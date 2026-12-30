@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Make guides/img/<page>.jpg (1200x630), the picture shown when a guide is shared: the headline beside a real app screen.
+Run `node admin/build-guides.mjs` first. Needs Playwright."""
+import base64, glob, html, os, re
+from playwright.sync_api import sync_playwright
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHOT = {'plan-a-trip-day-by-day': 'plan', 'trip-ideas-across-india': 'ideas', 'before-you-go-temples-monuments': 'before-you-go',
+        'offline-trip-companion': 'trip', 'travel-memories': 'passport', 'india-travel-passport': 'map',
+        'travel-bucket-list-quests': 'plan', 'index': 'passport'}
+data = lambda p: base64.b64encode(open(os.path.join(ROOT, p), 'rb').read()).decode()
+os.makedirs(os.path.join(ROOT, 'guides/img'), exist_ok=True)
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1200, 'height': 630})
+    for path in sorted(glob.glob(os.path.join(ROOT, 'guides/*.html'))):
+        s = open(path, encoding='utf-8').read()
+        m = re.search(r'name="kyt-card" content="([^"]*)" data-hook="([^"]*)" data-label="([^"]*)" data-accent="([^"]*)" data-image="([^"]*)"', s)
+        card, hook, label, accent, image = [html.unescape(x) for x in m.groups()]
+        e = html.escape
+        pg.set_content(f"""<!doctype html><meta charset=utf-8><style>
+*{{margin:0;box-sizing:border-box}}body{{width:1200px;height:630px;background:{accent};position:relative;overflow:hidden;color:#fff;font-family:'Plus Jakarta Sans',Arial,'DejaVu Sans',sans-serif}}
+.k{{position:absolute;left:72px;top:70px;font-weight:800;font-size:26px;letter-spacing:.16em;text-transform:uppercase;opacity:.85}}
+.m{{position:absolute;left:72px;width:690px;top:150px}}h1{{font-size:68px;line-height:1.1}}p{{margin-top:28px;font-size:32px;line-height:1.4;opacity:.93}}
+.u{{position:absolute;left:72px;bottom:56px;font-weight:800;font-size:30px}}
+img{{position:absolute;right:70px;top:64px;width:336px;border:10px solid #0f172a;border-radius:38px;transform:rotate(4deg);box-shadow:0 30px 60px rgba(0,0,0,.35)}}
+</style><div class=k>{e(label)}</div><div class=m><h1>{e(hook)}</h1><p>{e(card)}</p></div>
+<div class=u>KYT · vividnova.com/kyt</div><img src="data:image/jpeg;base64,{data('guides/shots/' + SHOT[image] + '.jpg')}">""")
+        pg.wait_for_timeout(200)
+        pg.screenshot(path=os.path.join(ROOT, 'guides/img', image + '.jpg'), type='jpeg', quality=85)
+        print('card', image)
+    b.close()
