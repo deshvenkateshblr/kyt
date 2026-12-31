@@ -21,6 +21,9 @@ const nice = d => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: 
 // dir is the folder the page is written to; g is the way from there to guides/ (styles and the share script)
 function page({ file, title, desc, image, card, hook, label, accent, jsonld, main, dir = "guides", places = "" }) {
   const url = BASE + dir + "/" + file.replace(/^index\.html$/, ""), g = dir === "guides" ? "" : "../guides/";
+  // the title block sits in the blue band, as on the app's home page
+  const intro = /<span class="eyebrow">[\s\S]*?<p class="lede">[\s\S]*?<\/p>\n?/.exec(main)[0];
+  main = main.replace(intro, "");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -44,19 +47,27 @@ function page({ file, title, desc, image, card, hook, label, accent, jsonld, mai
 <meta property="og:image:alt" content="${esc(card)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="kyt-card" content="${esc(card)}" data-hook="${esc(hook)}" data-label="${esc(label)}" data-accent="${accent}" data-image="${image}" data-places="${esc(places)}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="${g}guides.css?v=${version}">
 ${jsonld.map(ld).join("\n")}
 </head>
-<body style="--accent:${accent}">
+<body>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="../index.html">KYT <span>Know Your Travel</span></a>
+    <a class="brand" href="../index.html" aria-label="KYT, Know Your Travel">
+      <span class="brand-badge"><img src="../icons/KYT.jpg" alt="KYT" width="56" height="32"></span>
+      <span class="brand-text"><strong>KYT</strong><small>Know Your Travel</small></span>
+    </a>
     <nav class="nav-links" aria-label="Guide navigation">
       <a href="${g}index.html">All guides</a>
       <a href="../quests/index.html">Quests</a>
       <a href="../index.html">Open KYT</a>
     </nav>
   </div>
+  <div class="wrap intro">
+${intro}  </div>
 </header>
 <main class="wrap">
 ${main}
@@ -91,7 +102,7 @@ ${shareBox(g.slug, url, g.share)}
 ${faq}
 <p class="fine">Updated ${nice(UPDATED)}</p>
 </article>
-<section class="related"><h2>Keep wandering</h2><div class="grid">${list.filter(x => x !== g).slice(0, 8).map(x => `<a class="mini" style="--accent:${x.accent}" href="${x.slug}.html"><span>${esc(x.label)}</span><strong>${esc(x.hook)}</strong></a>`).join("")}</div></section>`;
+<section class="related"><h2>Keep wandering</h2><div class="grid">${list.filter(x => x !== g).slice(0, 8).map(x => `<a class="mini" href="${x.slug}.html"><span>${esc(x.label)}</span><strong>${esc(x.hook)}</strong></a>`).join("")}</div></section>`;
   writeFileSync("guides/" + file, page({
     file, title: g.title, desc: g.desc, image: g.slug, card: g.card, hook: g.hook, label: g.label, accent: g.accent, main,
     jsonld: [
@@ -111,7 +122,7 @@ writeFileSync("guides/index.html", page({
   main: `<span class="eyebrow">KYT guides</span>
 <h1>Where to next?</h1>
 <p class="lede">Dream it up, plan it, live it, and keep the story. Start wherever your trip is today.</p>
-<div class="grid">${list.map(g => `<a class="guide-card" style="--accent:${g.accent}" href="${g.slug}.html"><img src="img/${g.slug}.jpg" alt="" width="1200" height="630" loading="lazy"><h2>${esc(g.hook)}</h2><p>${esc(g.card)}</p></a>`).join("")}</div>
+<div class="grid">${list.map(g => `<a class="guide-card" href="${g.slug}.html"><img src="img/${g.slug}.jpg" alt="" width="1200" height="630" loading="lazy"><h2>${esc(g.hook)}</h2><p>${esc(g.card)}</p></a>`).join("")}</div>
 ${shareBox("hub", BASE + "guides/", "Planning your next holiday? Here is a handy set of trip guides. Do have a look.")}`
 }));
 
