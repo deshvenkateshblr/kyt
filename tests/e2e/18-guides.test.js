@@ -68,7 +68,8 @@ test('a quest page shows the progress from this device, and Share sends the mess
     await page.click('[data-share-now]');
     const sent = await page.evaluate(() => window.__shared);
     assert.match(sent.text, /How many have you covered/);
-    assert.strictEqual(sent.url, 'https://vividnova.com/kyt/quests/char-dham.html?src=reader');
+    assert.ok(sent.text.endsWith('\nhttps://vividnova.com/kyt/quests/char-dham.html?src=reader'), 'the link travels inside the message');
+    assert.strictEqual(sent.url, undefined);
     await page.goto(`${base}/visited.html?quest=char-dham`);
     await page.waitForFunction(() => document.getElementById('quest-share-link').getAttribute('href') === 'quests/char-dham.html');
     assert.deepStrictEqual(page.errors, []);

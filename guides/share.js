@@ -14,6 +14,7 @@
 
   Array.prototype.forEach.call(document.querySelectorAll("[data-share]"), function (box) {
     var id = box.getAttribute("data-share"), url = box.getAttribute("data-url") + "?src=reader", text = box.getAttribute("data-text");
+    var message = text + "\n" + url;
     var row = document.createElement("div");
     row.className = "share-row";
     function add(label, how, run) {
@@ -25,12 +26,13 @@
     // The phone's own share sheet (WhatsApp groups, SMS and so on); where there is none, the message and link are copied
     function native(b) {
       var copy = function () {
-        var fallback = function () { window.prompt("Copy this message", text + " " + url); };
+        var fallback = function () { window.prompt("Copy this message", message); };
         if (!navigator.clipboard) return fallback();
-        navigator.clipboard.writeText(text + "\n" + url).then(function () { b.textContent = "Message copied"; }, fallback);
+        navigator.clipboard.writeText(message).then(function () { b.textContent = "Message copied"; }, fallback);
       };
       if (!navigator.share) return copy();
-      navigator.share({ text: text, url: url }).catch(function (e) { if (e && e.name !== "AbortError") copy(); });
+      // The link goes inside the text: many apps drop the message when the link is passed separately
+      navigator.share({ text: message }).catch(function (e) { if (e && e.name !== "AbortError") copy(); });
     }
     add("Share", "native", native);
     Array.prototype.forEach.call(document.querySelectorAll('[data-share-now="' + id + '"]'), function (b) {
@@ -39,7 +41,11 @@
     function open(u) { window.open(u, "_blank", "noopener"); }
     add("WhatsApp", "whatsapp", function () { open("https://wa.me/?text=" + encodeURIComponent(text + " " + url)); });
     add("X", "x", function () { open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(url)); });
-    add("LinkedIn", "linkedin", function () { open("https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(url)); });
+    // LinkedIn takes only a link, so the message is copied for the person to paste
+    add("LinkedIn", "linkedin", function (b) {
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { b.textContent = "Message copied, paste it"; }, function () {});
+      open("https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(url));
+    });
     add("Copy link", "copy", function (b) {
       var fallback = function () { window.prompt("Copy this link", url); };
       if (!navigator.clipboard) return fallback();
