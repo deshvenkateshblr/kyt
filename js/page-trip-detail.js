@@ -788,7 +788,7 @@
         const days = tripObj.durationDays || tripObj.duration || (tripObj.days ? tripObj.days.length : 1);
         const tagline = tripObj.tagline || (tripObj.taste ? `${tripObj.taste.intent || 'Curated'} ${days}-day trip across India` : 'Day-by-day travel plan across India');
         const pageTitle = `${title} (${days} Days) — KYT Travel Itinerary`;
-        const pageDesc = `${tagline} Detailed day-by-day itinerary with verified timings, stays, maps, and local tips on KYT.`;
+        const pageDesc = `${tagline} Detailed day-by-day itinerary with timings, stays, maps, and local tips on KYT.`;
 
         document.title = pageTitle;
 

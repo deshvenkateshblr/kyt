@@ -340,6 +340,8 @@ window.PassportExtras = (function () {
       <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">Select a Quest</p>
       <div class="flex flex-col gap-2">`;
 
+    html += `<a href="quests/index.html" class="block text-xs font-extrabold text-blue-700 underline py-1">Every quest has its own page to share</a>`;
+
     // When in "all" category, show "All Explorer Quests" as the first selection item
     if (activeQuestCategory === 'all') {
       const isSelectedAll = activeQuestId === 'all';

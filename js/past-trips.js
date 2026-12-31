@@ -6,7 +6,10 @@
  * read-only, plan it again as a new planned trip, remove its photos, or delete it. Past trips travel inside
  * the saved file (Save and Open). Right after ending, Undo puts the trip back as the live trip.
  *
- * The data rules (summarise, planFromRecord, sizes) are pure, so they are tested in Node. The browser part
+ * Nothing is stamped in the Passport on its own: after ending, or later from the list, the person is asked
+ * which places to stamp, with the trip's places and dates filled in.
+ *
+ * The data rules (summarise, planFromRecord, stampSuggestions, sizes) are pure, so they are tested in Node. The browser part
  * stores one JSON array under 'kyt_past_trips' in the same IndexedDB as the live trip.
  */
 (function (root, factory) {
@@ -92,6 +95,37 @@
       id: String((now || Date.now())), name: (rec.name || 'Past trip') + ' (again)', originCity: (steps.find(s => s.originCity) || {}).originCity || 'already_there',
       cities: route, days, duration: days.length || 1, taste: { intent: 'mixed', diet: 'any', pace: 'standard' }, steps: out
     };
+  }
+
+  const isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  /**
+   * The places a trip could stamp, for the person to confirm: nothing is stamped from this alone.
+   * Each is { id, name, date, ticked }. The date is the first day the trip was there (never later than today).
+   * A place is ticked when a stop or stay there has already come round; one only travelled through, or still
+   * ahead because the trip ended early, is listed unticked.
+   */
+  function stampSuggestions(steps, cities, now) {
+    const today = isoDay(now ? new Date(now) : new Date());
+    const found = new Map();
+    (steps || []).slice().sort((a, b) => new Date(a.targetTime) - new Date(b.targetTime)).forEach(s => {
+      const d = new Date(s.targetTime);
+      if (isNaN(d)) return;
+      const day = isoDay(d);
+      const named = s.cityName && (cities || []).find(c => c.name === s.cityName);
+      const text = (s.where || '') + ' ' + (s.title || '');
+      const here = named ? [named] : (cities || []).filter(c => new RegExp('(^|[^a-z])' + escapeRe(c.name) + '([^a-z]|$)', 'i').test(text));
+      const passing = s.type === 'travel' || TRAVEL_ICONS.includes(s.icon);
+      here.forEach(c => {
+        const stayed = !passing && day <= today;
+        const date = day <= today ? day : today;
+        const seen = found.get(c.id);
+        if (!seen) found.set(c.id, { id: c.id, name: c.name, date, ticked: stayed });
+        else if (stayed && !seen.ticked) { seen.date = date; seen.ticked = true; }
+      });
+    });
+    return Array.from(found.values());
   }
 
   /** Validate a record read from a saved file. */
@@ -216,6 +250,50 @@
   const fmt = d => d ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const BTN = 'padding:8px 12px;border-radius:10px;font:700 13px system-ui,sans-serif;cursor:pointer;';
 
+  // ── Stamping the Passport from a trip: the person chooses, with places and dates filled in ──────────────────
+
+  const stampedIds = () => new Set(root.PassportStore ? root.PassportStore.getPassportCities().filter(c => c.visited).map(c => c.id) : []);
+
+  /** The trip's places that are not yet in the Passport. */
+  function toStamp(steps) {
+    if (!root.PassportStore || !root.KYT_CITIES) return [];
+    const done = stampedIds();
+    return stampSuggestions(steps, root.KYT_CITIES).filter(p => !done.has(p.id));
+  }
+
+  /** Asks which places to stamp. Resolves to the number stamped (0 when there is nothing to ask, or "Not now"). */
+  function stampSheet(steps, tripName) {
+    const places = toStamp(steps);
+    if (!places.length) return Promise.resolve(0);
+    return new Promise(resolve => {
+      const today = isoDay(new Date());
+      const wrap = document.createElement('div');
+      wrap.id = 'kyt-stamp-sheet'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-labelledby', 'kyt-stamp-title');
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:260;display:flex;align-items:flex-end;justify-content:center;background:rgba(15,23,42,.55)';
+      wrap.innerHTML = `<div style="width:100%;max-width:520px;max-height:92vh;overflow:auto;background:#fff;color:#0F172A;border-radius:24px 24px 0 0;padding:20px;font-family:system-ui,sans-serif;box-sizing:border-box">
+        <h2 id="kyt-stamp-title" style="margin:0 0 6px;font-size:20px;font-weight:900">Stamp your Passport</h2>
+        <p style="margin:0 0 10px;font-size:14px;line-height:1.5;color:#475569">Where did you go on <strong>${esc(tripName || 'this trip')}</strong>? Untick any place you missed, and correct a date if you need to.</p>
+        ${places.map(p => `<div data-stamp="${esc(p.id)}" style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #F1F5F9">
+          <label style="flex:1;display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800;font-size:15px"><input type="checkbox" ${p.ticked ? 'checked' : ''} style="width:22px;height:22px;accent-color:#2563EB">${esc(p.name)}</label>
+          <input type="date" aria-label="Date visited: ${esc(p.name)}" value="${p.date}" max="${today}" style="padding:8px;border:1px solid #E2E8F0;border-radius:10px;font:600 13px system-ui"></div>`).join('')}
+        <button type="button" data-stamp-go style="${BTN}width:100%;margin-top:12px;padding:14px;background:#2563EB;color:#fff;border:0;font-size:15px"></button>
+        <button type="button" data-stamp-skip style="${BTN}width:100%;margin-top:8px;background:none;color:#475569;border:0">Not now</button></div>`;
+      document.body.appendChild(wrap);
+      const go = wrap.querySelector('[data-stamp-go]');
+      const picked = () => Array.from(wrap.querySelectorAll('[data-stamp]')).filter(r => r.querySelector('[type=checkbox]').checked);
+      const label = () => { const n = picked().length; go.disabled = !n; go.style.opacity = n ? '1' : '.45'; go.textContent = n ? `Stamp ${n} ${n === 1 ? 'place' : 'places'}` : 'Tick a place to stamp'; };
+      const done = n => { wrap.remove(); resolve(n); };
+      wrap.addEventListener('change', label);
+      wrap.querySelector('[data-stamp-skip]').onclick = () => done(0);
+      go.onclick = () => {
+        const rows = picked();
+        rows.forEach(r => root.PassportStore.unlockCity(r.dataset.stamp, r.querySelector('[type=date]').value));
+        done(rows.length);
+      };
+      label();
+    });
+  }
+
   async function render() {
     const host = document.getElementById('vt-past');
     if (!host) return;
@@ -237,6 +315,7 @@
             <div class="flex flex-wrap gap-2 mt-3">
               <button type="button" data-past-act="view" style="${BTN}background:#2563EB;color:#fff;border:0">View</button>
               <button type="button" data-past-act="again" style="${BTN}background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE">Plan this again</button>
+              ${toStamp(r.steps).length ? `<button type="button" data-past-act="stamp" style="${BTN}background:#FFFBEB;color:#92400E;border:1px solid #FDE68A">Stamp Passport</button>` : ''}
               ${s.photos ? `<button type="button" data-past-act="photos" style="${BTN}background:#fff;color:#475569;border:1px solid #E2E8F0">Remove photos</button>` : ''}
               <button type="button" data-past-act="delete" style="${BTN}background:#fff;color:#BE123C;border:1px solid #FECDD3">Delete</button>
             </div></article>`;
@@ -302,6 +381,11 @@
     const rec = (await all()).find(r => r.id === id); if (!rec) return render();
     const act = btn.dataset.pastAct;
     if (act === 'view') return viewSheet(rec);
+    if (act === 'stamp') {
+      const n = await stampSheet(rec.steps, rec.name);
+      if (n) toast(`${n} ${n === 1 ? 'place' : 'places'} stamped.`, 'See Passport', () => { location.href = 'visited.html'; });
+      return render();
+    }
     if (act === 'again') {
       try { const t = await planAgain(id); toast(`"${t.name}" is in your trips. Open it, then use Start this trip when you are ready.`); if (root.KYT.virtualTrips && root.KYT.virtualTrips.refresh) root.KYT.virtualTrips.refresh(); else location.reload(); }
       catch (err) { toast(err.message); }
@@ -340,5 +424,5 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   }
 
-  return { summarise, planFromRecord, bytesLabel, countPhotos, validRecord, all, archive, remove, removePhotos, replaceAll, planAgain, makeLive, render, boot, KEY };
+  return { summarise, planFromRecord, stampSuggestions, stampSheet, bytesLabel, countPhotos, validRecord, all, archive, remove, removePhotos, replaceAll, planAgain, makeLive, render, boot, KEY };
 });

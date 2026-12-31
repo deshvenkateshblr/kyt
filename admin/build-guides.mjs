@@ -1,7 +1,7 @@
 // Builds guides/*.html, sitemap.xml and robots.txt from admin/guides-content.mjs and the app's data.
 //   node admin/build-guides.mjs && python3 admin/build-guide-images.py
 // Screenshots (only when the app's screens change): python3 admin/build-shots.py
-import { readFileSync, writeFileSync } from "fs";
+import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import vm from "vm";
 import { guides, UPDATED } from "./guides-content.mjs";
 
@@ -18,8 +18,9 @@ const list = guides({ cities: sandbox.KYT_CITIES, trips, quests: sandbox.KYT_QUE
 const org = { "@type": "Organization", name: "KYT — Know Your Travel", url: BASE };
 const nice = d => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-function page({ file, title, desc, image, card, hook, label, accent, jsonld, main }) {
-  const url = BASE + "guides/" + file.replace(/^index\.html$/, "");
+// dir is the folder the page is written to; g is the way from there to guides/ (styles and the share script)
+function page({ file, title, desc, image, card, hook, label, accent, jsonld, main, dir = "guides", places = "" }) {
+  const url = BASE + dir + "/" + file.replace(/^index\.html$/, ""), g = dir === "guides" ? "" : "../guides/";
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -42,8 +43,8 @@ function page({ file, title, desc, image, card, hook, label, accent, jsonld, mai
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${esc(card)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="kyt-card" content="${esc(card)}" data-hook="${esc(hook)}" data-label="${esc(label)}" data-accent="${accent}" data-image="${image}">
-<link rel="stylesheet" href="guides.css?v=${version}">
+<meta name="kyt-card" content="${esc(card)}" data-hook="${esc(hook)}" data-label="${esc(label)}" data-accent="${accent}" data-image="${image}" data-places="${esc(places)}">
+<link rel="stylesheet" href="${g}guides.css?v=${version}">
 ${jsonld.map(ld).join("\n")}
 </head>
 <body style="--accent:${accent}">
@@ -51,7 +52,8 @@ ${jsonld.map(ld).join("\n")}
   <div class="wrap">
     <a class="brand" href="../index.html">KYT <span>Know Your Travel</span></a>
     <nav class="nav-links" aria-label="Guide navigation">
-      <a href="index.html">All guides</a>
+      <a href="${g}index.html">All guides</a>
+      <a href="../quests/index.html">Quests</a>
       <a href="../index.html">Open KYT</a>
     </nav>
   </div>
@@ -67,13 +69,13 @@ ${main}
   </div>
 </footer>
 <script src="../js/counter.js?v=${version}"></script>
-<script src="share.js?v=${version}"></script>
+<script src="${g}share.js?v=${version}"></script>${dir === "quests" ? `\n<script src="${g}quest-progress.js?v=${version}"></script>` : ""}
 </body>
 </html>
 `;
 }
 
-const shareBox = (slug, url, text) => `<div class="share" data-share="${slug}" data-url="${url}" data-text="${esc(text)}"><strong>Send this to your travel gang</strong></div>`;
+const shareBox = (slug, url, text) => `<div class="share" data-share="${slug}" data-url="${url}" data-text="${esc(text)}"><strong>Share this with family and friends</strong><blockquote>${esc(text)}</blockquote></div>`;
 
 for (const g of list) {
   const file = g.slug + ".html", url = BASE + "guides/" + file;
@@ -82,10 +84,10 @@ for (const g of list) {
 <span class="eyebrow">${esc(g.label)}</span>
 <h1>${esc(g.h1)}</h1>
 <p class="lede">${g.lede}</p>
-<p><a class="btn" data-cta="${g.slug}" href="${g.tool.href}">${esc(g.tool.label)} →</a></p>
+<p><a class="btn" data-cta="${g.slug}" href="${g.tool.href}">${esc(g.tool.label)} →</a> <button type="button" class="btn ghost" data-share-now="${g.slug}">Share</button></p>
 ${g.body}
 <div class="cta-box"><h2>Your turn</h2><p>Free, no sign-up, works in your phone's browser.</p><p><a class="btn" data-cta="${g.slug}" href="${g.tool.href}">${esc(g.tool.label)} →</a></p></div>
-${shareBox(g.slug, url, g.h1 + " " + g.card)}
+${shareBox(g.slug, url, g.share)}
 ${faq}
 <p class="fine">Updated ${nice(UPDATED)}</p>
 </article>
@@ -110,13 +112,51 @@ writeFileSync("guides/index.html", page({
 <h1>Where to next?</h1>
 <p class="lede">Dream it up, plan it, live it, and keep the story. Start wherever your trip is today.</p>
 <div class="grid">${list.map(g => `<a class="guide-card" style="--accent:${g.accent}" href="${g.slug}.html"><img src="img/${g.slug}.jpg" alt="" width="1200" height="630" loading="lazy"><h2>${esc(g.hook)}</h2><p>${esc(g.card)}</p></a>`).join("")}</div>
-${shareBox("hub", BASE + "guides/", "Where to next? Friendly guides to planning trips across India.")}`
+${shareBox("hub", BASE + "guides/", "Planning your next holiday? Here is a handy set of trip guides. Do have a look.")}`
+}));
+
+// every quest gets its own page and link
+const quests = sandbox.KYT_QUESTS, byId = new Map(sandbox.KYT_CITIES.map(c => [c.id, c]));
+mkdirSync("quests", { recursive: true });
+const cut = (s, n) => s.length <= n ? s : s.slice(0, n - 1).replace(/[ ,]+[^ ,]*$/, "") + "…";
+for (const q of quests) {
+  const url = BASE + "quests/" + q.id + ".html", names = q.cityIds.map(id => byId.get(id).name), n = names.length;
+  const long = `${q.title}: list of places | KYT`, title = long.length <= 60 ? long : cut(q.title, 54) + " | KYT";
+  const desc = cut(`${q.title}: ${n} places, including ${names.slice(0, 4).join(", ")}. Tick off the ones you have covered and plan the rest.`, 160);
+  const share = `${q.title}: ${n} places in all. How many have you covered so far? Do check and tell me.`;
+  const main = `<article data-quest="${q.id}">
+<span class="eyebrow">Travel quest · ${n} places</span>
+<h1>${esc(q.title)}</h1>
+<p class="lede">${esc(q.subtitle)}. How many have you covered?</p>
+<p class="progress" data-progress hidden></p>
+<p><a class="btn" data-cta="quest-plan" href="../virtual_trip.html?quest=${q.id}">Plan my next stops →</a> <button type="button" class="btn ghost" data-share-now="quest-${q.id}">Share</button></p>
+<ol class="places">${q.cityIds.map(id => { const c = byId.get(id); return `<li data-city="${id}"><a href="../curated_trips.html?city=${id}"><strong>${esc(c.name)}</strong><span>${esc(c.state || "")}</span></a></li>`; }).join("")}</ol>
+<p><a data-cta="quest-stamp" href="../visited.html?quest=${q.id}">Stamp the places you have covered in your Passport</a></p>
+<p class="fine">This is the set of places KYT counts in this quest. Your stamps stay on your device.</p>
+${shareBox("quest-" + q.id, url, share)}
+<p><a href="index.html">All ${quests.length} quests</a></p>
+</article>`;
+  writeFileSync(`quests/${q.id}.html`, page({
+    dir: "quests", file: q.id + ".html", title, desc, image: "quest-" + q.id, card: `${n} places. How many have you covered?`, hook: q.title, label: "Travel quest", accent: "#c2410c", places: names.join(" · "), main,
+    jsonld: [{ "@context": "https://schema.org", "@type": "ItemList", name: q.title, url, numberOfItems: n, itemListElement: names.map((name, i) => ({ "@type": "ListItem", position: i + 1, name })) }]
+  }));
+}
+writeFileSync("quests/index.html", page({
+  dir: "quests", file: "index.html", title: "India travel quests and bucket lists | KYT",
+  desc: `${quests.length} India travel quests: Jyotirlingas, Char Dham, forts, toy trains, coasts and more. Pick one, count what you have covered and share it.`,
+  image: "travel-bucket-list-quests", card: `${quests.length} quests to count and share.`, hook: "Pick your quest", label: "Travel quests", accent: "#c2410c",
+  jsonld: [{ "@context": "https://schema.org", "@type": "CollectionPage", name: "KYT travel quests", url: BASE + "quests/", publisher: org }],
+  main: `<span class="eyebrow">Travel quests</span>
+<h1>Pick your quest</h1>
+<p class="lede">${quests.length} sets of places across India. Each one has its own link, so you can challenge the family group.</p>
+<div class="grid">${quests.map(q => `<a class="mini" data-quest="${q.id}" data-places="${q.cityIds.join(",")}" href="${q.id}.html"><span>${q.cityIds.length} places</span><strong>${esc(q.title)}</strong></a>`).join("")}</div>
+${shareBox("quests", BASE + "quests/", "How many of these India travel quests have you started? Pick one and let us compare counts.")}`
 }));
 
 // sitemap and robots, on the public address
 const urls = [
   ["", UPDATED, "1.0"], ["curated_trips.html", UPDATED, "0.9"], ["virtual_trip.html", UPDATED, "0.7"], ["visited.html", UPDATED, "0.7"],
-  ["guides/", UPDATED, "0.9"], ...list.map(g => [`guides/${g.slug}.html`, UPDATED, "0.8"]),
+  ["guides/", UPDATED, "0.9"], ["quests/", UPDATED, "0.9"], ...quests.map(q => [`quests/${q.id}.html`, UPDATED, "0.7"]), ...list.map(g => [`guides/${g.slug}.html`, UPDATED, "0.8"]),
   ...trips.map(t => [`trip_detail.html?id=${t.id}`, UPDATED, "0.6"])
 ];
 writeFileSync("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>
@@ -125,4 +165,4 @@ ${urls.map(([p, d, pr]) => `  <url><loc>${esc(BASE + p)}</loc><lastmod>${d}</las
 </urlset>
 `);
 writeFileSync("robots.txt", readFileSync("robots.txt", "utf8").replace(/Sitemap:.*/, `Sitemap: ${BASE}sitemap.xml`));
-console.log(`built ${list.length + 1} pages, ${urls.length} sitemap entries`);
+console.log(`built ${list.length + 1} guide pages, ${quests.length + 1} quest pages, ${urls.length} sitemap entries`);

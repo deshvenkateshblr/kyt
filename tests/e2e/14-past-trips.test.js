@@ -38,6 +38,7 @@ async function endTripWith(page, photo) {
   await page.waitForSelector('#btn-end-trip');
   await page.click('#btn-end-trip');
   await page.click('#kyt-end-skip');
+  await page.click('[data-stamp-skip]');          // Goa is offered for the Passport; these tests are about Past trips
   await page.waitForURL('**/virtual_trip.html');
 }
 

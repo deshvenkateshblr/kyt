@@ -167,6 +167,11 @@
           planEl.classList.toggle('hidden', !canPlan);
           if (canPlan) planEl.href = KYT.journey.planUrl(activeQuest.id);
         }
+        const shareEl = document.getElementById('quest-share-link');
+        if (shareEl) {
+          shareEl.classList.toggle('hidden', activeQuest.id === 'all');
+          if (activeQuest.id !== 'all') shareEl.href = `quests/${encodeURIComponent(activeQuest.id)}.html`;
+        }
 
         if (questStatsEl) {
           if (isComplete) {

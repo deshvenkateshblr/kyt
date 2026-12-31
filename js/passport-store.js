@@ -122,14 +122,15 @@ window.PassportStore = (function() {
     return false;
   }
 
-  function unlockCity(cityId) {
+  // visitedOn (YYYY-MM-DD) is the day of the visit when it is known, such as from a trip; otherwise today
+  function unlockCity(cityId, visitedOn) {
     const store = getStore();
     if (!store[cityId]) {
       
       const now = new Date();
       const today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
 
-      store[cityId] = { date: today };
+      store[cityId] = { date: /^\d{4}-\d{2}-\d{2}$/.test(visitedOn || '') ? visitedOn : today };
       saveStore(store);
       return true; // Newly unlocked
     }

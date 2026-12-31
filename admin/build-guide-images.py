@@ -11,11 +11,22 @@ data = lambda p: base64.b64encode(open(os.path.join(ROOT, p), 'rb').read()).deco
 os.makedirs(os.path.join(ROOT, 'guides/img'), exist_ok=True)
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1200, 'height': 630})
-    for path in sorted(glob.glob(os.path.join(ROOT, 'guides/*.html'))):
+    for path in sorted(glob.glob(os.path.join(ROOT, 'guides/*.html')) + glob.glob(os.path.join(ROOT, 'quests/*.html'))):
         s = open(path, encoding='utf-8').read()
         m = re.search(r'name="kyt-card" content="([^"]*)" data-hook="([^"]*)" data-label="([^"]*)" data-accent="([^"]*)" data-image="([^"]*)"', s)
         card, hook, label, accent, image = [html.unescape(x) for x in m.groups()]
         e = html.escape
+        if image.startswith('quest-'):
+            places = html.unescape(re.search(r'data-places="([^"]*)"', s).group(1))
+            pg.set_content(f"""<!doctype html><meta charset=utf-8><style>
+*{{margin:0;box-sizing:border-box}}body{{width:1200px;height:630px;background:{accent};position:relative;overflow:hidden;color:#fff;font-family:'Plus Jakarta Sans',Arial,'DejaVu Sans',sans-serif;padding:64px 72px}}
+.k{{font-weight:800;font-size:26px;letter-spacing:.16em;text-transform:uppercase;opacity:.85}}h1{{margin-top:28px;font-size:64px;line-height:1.1}}
+h2{{margin-top:20px;font-size:34px}}p{{margin-top:24px;font-size:26px;line-height:1.5;opacity:.92}}.u{{position:absolute;left:72px;bottom:48px;font-weight:800;font-size:28px}}
+</style><div class=k>{e(label)}</div><h1>{e(hook)}</h1><h2>{e(card)}</h2><p>{e(places)}</p><div class=u>KYT · vividnova.com/kyt/quests</div>""")
+            pg.wait_for_timeout(100)
+            pg.screenshot(path=os.path.join(ROOT, 'guides/img', image + '.jpg'), type='jpeg', quality=82)
+            continue
+        if path.endswith(os.path.join('quests', 'index.html')): continue
         pg.set_content(f"""<!doctype html><meta charset=utf-8><style>
 *{{margin:0;box-sizing:border-box}}body{{width:1200px;height:630px;background:{accent};position:relative;overflow:hidden;color:#fff;font-family:'Plus Jakarta Sans',Arial,'DejaVu Sans',sans-serif}}
 .k{{position:absolute;left:72px;top:70px;font-weight:800;font-size:26px;letter-spacing:.16em;text-transform:uppercase;opacity:.85}}

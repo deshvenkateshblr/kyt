@@ -194,6 +194,7 @@ test('End Current Trip clears the live trip (kept in Past trips) and the launche
   await page.waitForSelector('#btn-end-trip');
   await page.click('#btn-end-trip');
   await page.click('#kyt-end-skip');
+  await page.locator('#kyt-stamp-sheet').waitFor({ timeout: 2000 }).then(() => page.click('[data-stamp-skip]'), () => {});
   await page.waitForURL('**/virtual_trip.html');
   await page.goto(env.base + '/index.html');
   await page.waitForSelector('#options-container a');
@@ -201,18 +202,51 @@ test('End Current Trip clears the live trip (kept in Past trips) and the launche
   await context.close();
 });
 
-test('ending a trip stamps the passport for cities named in its steps', async () => {
+test('ending a trip stamps nothing by itself: it asks, with the cities and dates filled in', async () => {
   const { context, page } = await newPhone(env.browser);
   await seedTrip(page, env.base, {
-    steps: [{ title: 'See the Taj', icon: 'landmark', where: 'Taj Mahal, Agra', targetTime: iso(1, 6) }]
+    steps: [
+      { title: 'Train to Agra', icon: 'train-front', where: 'Agra', targetTime: iso(-3, 6) },
+      { title: 'See the Taj', icon: 'landmark', where: 'Taj Mahal, Agra', targetTime: iso(-2, 9) },
+      { title: 'Change at Mathura', icon: 'train-front', where: 'Mathura', targetTime: iso(-1, 9) },
+      { title: 'Hawa Mahal', icon: 'landmark', where: 'Jaipur', targetTime: iso(3, 9) }
+    ]
   });
+  const passport = () => page.evaluate(() => JSON.parse(localStorage.getItem('kyt_passport') || '{}'));
   await page.goto(env.base + '/configure_trip.html');
-  await page.waitForSelector('#btn-end-trip');
   await page.click('#btn-end-trip');
   await page.click('#kyt-end-skip');
+  await page.waitForSelector('#kyt-stamp-sheet');
+  assert.deepStrictEqual(await passport(), {}, 'nothing is stamped before the person says so');
+  const box = id => page.locator(`[data-stamp="${id}"] input[type=checkbox]`);
+  assert.equal(await box('agra').isChecked(), true);
+  assert.equal(await box('mathura').isChecked(), false, 'only travelled through');
+  assert.equal(await box('jaipur').isChecked(), false, 'still ahead when the trip ended');
+  const agraDay = await page.locator('[data-stamp="agra"] input[type=date]').inputValue();
+  assert.equal(agraDay, await page.evaluate(t => { const d = new Date(t); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); }, iso(-2, 9)), 'the day of the first stop there');
+  await page.click('[data-stamp-go]');
   await page.waitForURL('**/virtual_trip.html');
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('kyt_passport') || '{}'));
-  assert.ok(stored.agra, 'Agra should be marked visited after ending a trip that mentions Agra');
+  const stored = await passport();
+  assert.deepStrictEqual(Object.keys(stored), ['agra']);
+  assert.equal(stored.agra.date, agraDay);
+  await context.close();
+});
+
+test('"Not now" stamps nothing, and the past trip still offers it later', async () => {
+  const { context, page } = await newPhone(env.browser);
+  await seedTrip(page, env.base, { steps: [{ title: 'See the Taj', icon: 'landmark', where: 'Agra', targetTime: iso(-1, 9) }] });
+  await page.goto(env.base + '/configure_trip.html');
+  await page.click('#btn-end-trip');
+  await page.click('#kyt-end-skip');
+  await page.click('[data-stamp-skip]');
+  await page.waitForURL('**/virtual_trip.html');
+  const passport = () => page.evaluate(() => JSON.parse(localStorage.getItem('kyt_passport') || '{}'));
+  assert.deepStrictEqual(await passport(), {});
+  if (!(await page.locator('[data-past-act="stamp"]').isVisible())) await page.click('[data-past-toggle]');
+  await page.click('[data-past-act="stamp"]');
+  await page.click('[data-stamp-go]');
+  assert.ok((await passport()).agra);
+  await page.waitForSelector('[data-past-act="stamp"]', { state: 'detached' });
   await context.close();
 });
 

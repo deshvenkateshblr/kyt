@@ -13,7 +13,7 @@
   });
 
   Array.prototype.forEach.call(document.querySelectorAll("[data-share]"), function (box) {
-    var url = box.getAttribute("data-url") + "?src=reader", text = box.getAttribute("data-text");
+    var id = box.getAttribute("data-share"), url = box.getAttribute("data-url") + "?src=reader", text = box.getAttribute("data-text");
     var row = document.createElement("div");
     row.className = "share-row";
     function add(label, how, run) {
@@ -22,6 +22,20 @@
       b.addEventListener("click", function () { count("guide-share/" + how); run(b); });
       row.appendChild(b);
     }
+    // The phone's own share sheet (WhatsApp groups, SMS and so on); where there is none, the message and link are copied
+    function native(b) {
+      var copy = function () {
+        var fallback = function () { window.prompt("Copy this message", text + " " + url); };
+        if (!navigator.clipboard) return fallback();
+        navigator.clipboard.writeText(text + "\n" + url).then(function () { b.textContent = "Message copied"; }, fallback);
+      };
+      if (!navigator.share) return copy();
+      navigator.share({ text: text, url: url }).catch(function (e) { if (e && e.name !== "AbortError") copy(); });
+    }
+    add("Share", "native", native);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-share-now="' + id + '"]'), function (b) {
+      b.addEventListener("click", function () { count("guide-share/native"); native(b); });
+    });
     function open(u) { window.open(u, "_blank", "noopener"); }
     add("WhatsApp", "whatsapp", function () { open("https://wa.me/?text=" + encodeURIComponent(text + " " + url)); });
     add("X", "x", function () { open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(url)); });

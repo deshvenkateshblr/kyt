@@ -217,16 +217,8 @@ window.KYT.config = (() => {
           if (!confirm('There is not enough space to keep this trip in Past trips. End it anyway? Save a file first if you want a copy.')) return;
         }
       }
-      // Stamp visits for cities present in this trip before deleting
-      if (window.PassportStore && window.KYT_CITIES) {
-        const { stepsData } = KYT.store.get();
-        const locations = stepsData.map(s => (s.where || "").toLowerCase());
-        window.KYT_CITIES.forEach(city => {
-          if (locations.some(loc => loc.includes(city.name.toLowerCase()))) {
-            window.PassportStore.unlockCity(city.id);
-          }
-        });
-      }
+      // Kept aside before the live trip is cleared, to offer Passport stamps afterwards
+      const ended = { name: KYT.store.get().tripName, steps: (KYT.store.get().stepsData || []).slice() };
       KYT.store.setTripName('New Trip');
       KYT.store.setTripNotes('');
       KYT.store.setCoverImage(null);
@@ -235,6 +227,8 @@ window.KYT.config = (() => {
       await KYT.store.saveData();
       localStorage.removeItem('kyt_stepsData');
       if (kept) { try { sessionStorage.setItem('kyt_undo_end', kept.id); } catch (e) { /* blocked */ } }
+      // The person chooses what to stamp; nothing goes into the Passport just because a trip ended
+      if (window.KYT.pastTrips) await KYT.pastTrips.stampSheet(ended.steps, ended.name);
       window.location.href = kept ? 'virtual_trip.html' : 'index.html';
     }
   }

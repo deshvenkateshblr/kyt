@@ -33,14 +33,14 @@ export function guides({ cities, trips, quests, esc }) {
   // ── quests ───────────────────────────────────────────────────────────────
   const featured = ["jyotirlinga", "char-dham", "royal-rajasthan", "unesco-top10", "toy-trains", "himalayan-high", "tropical-coasts", "northeast-frontiers"];
   const questBlocks = featured.map(id => quests.find(q => q.id === id)).filter(Boolean).map(q =>
-    `<h2 id="${q.id}">${esc(q.title)} <small>${q.cityIds.length} places</small></h2>
+    `<h2 id="${q.id}"><a href="../quests/${q.id}.html">${esc(q.title)}</a> <small>${q.cityIds.length} places</small></h2>
 <p>${esc(q.subtitle)}.</p>
 <p class="chips">${q.cityIds.map(c => `<a href="../curated_trips.html?city=${c}">${esc(name(c))}</a>`).join("")}</p>
-<p><a data-cta="quest" href="../visited.html?quest=${q.id}">See how many you have already done</a></p>`).join("\n");
+<p><a data-cta="quest" href="../quests/${q.id}.html">Open this quest and share it</a></p>`).join("\n");
 
   return [
     {
-      slug: "plan-a-trip-day-by-day", accent: "#2563EB", label: "Plan a trip", image: "plan",
+      slug: "plan-a-trip-day-by-day", share: "Planning a trip with the family? Pick your places and KYT lays it out day by day. Do have a look.", accent: "#2563EB", label: "Plan a trip", image: "plan",
       title: "Plan an India trip day by day | KYT",
       desc: "Pick your places, set your starting city and get a day-by-day plan you can edit, save as a PDF and share with family. Free, no sign-up.",
       h1: "That trip you keep talking about? Give it days.",
@@ -65,7 +65,7 @@ ${steps([
         ["Can I change the plan it makes?", "Yes. The plan is a starting point. You can edit it, reorder days and add your own steps."]]
     },
     {
-      slug: "trip-ideas-across-india", accent: "#7c3aed", label: "Explore ideas", image: "ideas",
+      slug: "trip-ideas-across-india", share: "Long weekend plan still pending? Here are some good trip ideas to get started.", accent: "#7c3aed", label: "Explore ideas", image: "ideas",
       title: "Trip ideas across India for your next break | KYT",
       desc: `Long weekend or a week off? Browse ${nTrips} trip ideas and ${nCities} city guides with things to do, seasons and travel videos.`,
       h1: "Long weekend coming. Where to?",
@@ -84,7 +84,7 @@ ${tripList}
         ["Can I turn an idea into my own plan?", "Yes. Open a trip idea and choose to edit it, then change the stops, travel mode and stays."]]
     },
     {
-      slug: "before-you-go-temples-monuments", accent: "#b45309", label: "Before you go", image: "before-you-go",
+      slug: "before-you-go-temples-monuments", share: "Going to Tirupati, Kashi or Kedarnath? Please check the booking and dress notes before you leave.", accent: "#b45309", label: "Before you go", image: "before-you-go",
       title: "Darshan and monument tips before you go | KYT",
       desc: "Booking, dress, ID and entry rules for Tirupati, Kashi, Kedarnath, the Taj Mahal, Puri and Ayodhya, each with its source link.",
       h1: "Know this before you reach the gate.",
@@ -101,7 +101,7 @@ ${prepOthers.length ? `<h2>More places with notes</h2><p class="chips">${prepOth
         ["Do all cities have these notes?", `Not yet. ${cities.filter(c => c.beforeYouGo).length} places have them so far.`]]
     },
     {
-      slug: "offline-trip-companion", accent: "#0f766e", label: "Trip companion", image: "trip",
+      slug: "offline-trip-companion", share: "Going out of station? Keep your itinerary and tickets handy, even when there is no network.", accent: "#0f766e", label: "Trip companion", image: "trip",
       title: "Offline trip itinerary with tickets and maps | KYT",
       desc: "Keep your itinerary, tickets and notes on your phone, open them without a signal, and jump to Google Maps in one tap.",
       h1: "No signal on the ghat road? Your trip is still with you.",
@@ -124,7 +124,7 @@ ${steps([
         ["Where are my tickets stored?", "On your own device, inside the trip. Save the trip to a file to keep a backup."]]
     },
     {
-      slug: "travel-memories", accent: "#be123c", label: "Memories", image: "passport",
+      slug: "travel-memories", share: "Don’t let the trip photos just sit in the phone. Here is a nice way to keep the whole story.", accent: "#be123c", label: "Memories", image: "passport",
       title: "Keep your travel memories in one place | KYT",
       desc: "Add photos stop by stop, turn your journey into a memory book PDF and keep past trips to revisit or travel again.",
       h1: "The photos are somewhere. The story deserves better.",
@@ -136,7 +136,7 @@ ${steps([
   ["Add a photo at the stop", "It stays with the place and the day, so the order of the journey is kept for you."],
   ["Make a memory book", "Open <strong>Album</strong> and turn the journey into a PDF you can print or send to the cousins."],
   ["End the trip, keep it", "Ended trips move to <strong>Past trips</strong> on your phone. Look back, or plan the same route again for friends."],
-  ["Stamp the places", "Mark where you have been in your <a href=\"india-travel-passport.html\">India travel passport</a> and watch your map fill up."]
+  ["Stamp the places", "End a trip and its cities and dates are ready to stamp in your <a href=\"india-travel-passport.html\">India travel passport</a>. You choose which ones."]
 ])}
 <div class="callout">Photos stay on your device. Past trips keep smaller copies to save space, so hold on to your originals, and use <strong>Save / Open</strong> for a backup file.</div>`,
       tool: { href: "../index.html", label: "Open KYT" },
@@ -144,7 +144,7 @@ ${steps([
         ["What happens to a trip after it ends?", "It is kept in Past trips on your device, where you can view it, plan it again or delete it."]]
     },
     {
-      slug: "india-travel-passport", accent: "#4338ca", label: "Travel passport", image: "map",
+      slug: "india-travel-passport", share: "How much of India have you covered? Do check your count and tell me.", accent: "#4338ca", label: "Travel passport", image: "map",
       title: "India travel passport and visited places map | KYT",
       desc: `Stamp the cities you have visited, see your percentage of India explored, light up your map and share your passport card.`,
       h1: "How much of India have you seen?",
@@ -154,7 +154,7 @@ ${steps([
       body: `${shot("passport", "KYT India Explorer Passport showing places visited and percentage explored", "Your stamps, your level and your next quest.")}
 <h2>Tap, stamp, smile</h2>
 ${steps([
-  ["Stamp the places you know", `Pick from ${nCities} destinations. It takes a couple of minutes and brings back a lot.`],
+  ["Stamp the places you know", `Pick from ${nCities} destinations. It takes a couple of minutes and brings back a lot. After a KYT trip, its cities and dates are filled in for you to confirm.`],
   ["Climb the levels", "Your passport opens at Bronze, turns Silver at 8 places, and Gold at 25 places or 10 states and union territories."],
   ["See your map", "Every stamp lights a point on your explorer map, which you can download as a poster."],
   ["Show it off", "Share a passport card and challenge your friends to beat it."]
@@ -166,7 +166,7 @@ ${shot("map", "Explorer map of India with visited cities lit up", "Your India, o
         ["Can I move my stamps to another phone?", "Yes. Use Save / Open to save a file and open it on the other phone."]]
     },
     {
-      slug: "travel-bucket-list-quests", accent: "#c2410c", label: "Quests", image: "plan",
+      slug: "travel-bucket-list-quests", share: "12 Jyotirlingas, Char Dham, Rajasthan forts… how many have you covered? Do check your count.", accent: "#c2410c", label: "Quests", image: "plan",
       title: "India bucket list: 12 Jyotirlingas and more | KYT",
       desc: `${nQuests} India travel quests: the 12 Jyotirlingas, Char Dham, Rajasthan forts, toy trains and more. Track progress and plan next stops.`,
       h1: "A bucket list you can actually finish.",
@@ -176,8 +176,8 @@ ${shot("map", "Explorer map of India with visited cities lit up", "Your India, o
       body: `${shot("plan", "A KYT trip planned from the 12 Jyotirlingas quest", "A quest can plan up to five of your remaining places.")}
 <p>Stamp the places you have been and each quest shows what is left. When you are ready, <strong>Plan this trip</strong> gathers up to five of the remaining places into a new plan.</p>
 ${questBlocks}
-<p><a data-cta="quest" href="../visited.html">See all ${nQuests} quests</a></p>`,
-      tool: { href: "../visited.html", label: "Pick my quest" },
+<p><a data-cta="quest" href="../quests/index.html">See all ${nQuests} quests</a></p>`,
+      tool: { href: "../quests/index.html", label: "Pick my quest" },
       faq: [["What is a KYT quest?", "A themed set of destinations. Stamping places in your passport moves the quest forward."],
         ["Which places make up the 12 Jyotirlingas quest?", quests.find(q => q.id === "jyotirlinga").cityIds.map(name).join(", ") + "."]]
     }

@@ -496,7 +496,7 @@ window.KYT.backup = (() => {
     return new Promise(resolve => {
       const wrap = sheet('kyt-end-sheet', `
         <h2 style="margin:0 0 6px;font-size:20px;font-weight:900">End this trip?</h2>
-        <p style="margin:0;font-size:14px;line-height:1.5;color:#475569">Ending <strong>${esc(tripName || 'this trip')}</strong> moves it to <strong>Past trips</strong> on this device, so you can look back at it or plan it again. Photos are shrunk to save space. Your passport gets its stamps.</p>
+        <p style="margin:0;font-size:14px;line-height:1.5;color:#475569">Ending <strong>${esc(tripName || 'this trip')}</strong> moves it to <strong>Past trips</strong> on this device, so you can look back at it or plan it again. Photos are shrunk to save space. Next, you can choose which places to stamp in your Passport.</p>
         <button type="button" id="kyt-end-skip" style="${PRIMARY}">End trip</button>
         <button type="button" id="kyt-end-backup" style="${SECOND}">Save a file first, then end it</button>
         <button type="button" id="kyt-end-cancel" style="${QUIET}">Keep my trip</button>`);

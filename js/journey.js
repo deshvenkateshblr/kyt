@@ -135,7 +135,7 @@
     return ev;
   }
 
-  /** Call when Passport opens. A first visit only records where things stand; later, anything achieved elsewhere (a trip that ended and stamped its cities) is celebrated now. */
+  /** Call when Passport opens. A first visit only records where things stand; later, anything achieved elsewhere (such as places stamped after a trip) is celebrated now. */
   function reconcile() {
     const now = snapshot(), seen = readSeen();
     writeSeen(now);

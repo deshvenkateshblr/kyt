@@ -564,3 +564,8 @@ What has been built, newest last. Open work lives in [TODO.md](TODO.md); design 
     - **Switch.** Save & Open > About this device has a plain sentence about counting and a "Do not count my visits" button (stored as `kyt_nocount`; `backup.js` calls `KYT_COUNT_MOUNT` each time the sheet opens).
     - **Service worker.** `sw.js` now lets `goatcounter.com` requests go straight to the network (they would otherwise be cached by the network-first handler and held to its 2 s timeout), and `counter.js` is in the app shell so every page still loads offline.
     - **Tests:** `17-counter.test.js` (8 tests), including one that fails if the service worker starts caching counter requests.
+
+- **Passport stamps are chosen, never automatic (service worker cache `kyt-v125`)**
+  - Ending a trip no longer stamps the Passport. A "Stamp your Passport" sheet lists the trip's cities and dates; places only travelled through, or still ahead, are unticked. "Not now" keeps a Stamp Passport button on the past trip.
+  - Removed the "verified" wording from the curated trip pages.
+  - Every quest has its own page and link under `quests/`, showing progress from this device. Guide and quest pages have a Share button with a ready message.
