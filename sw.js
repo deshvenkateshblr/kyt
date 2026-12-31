@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kyt-v127';
+const CACHE_NAME = 'kyt-v128';
 
 // Big third-party files (the PDF library and the Hindi font) live in their own cache, which a release does not
 // wipe, so they are downloaded once and then work offline.
@@ -33,6 +33,7 @@ const APP_SHELL = [
   './js/backup.js',
   './js/footer.js',
   './js/counter.js',
+  './js/share-menu.js',
   './js/clock.js',
   './js/carousel.js',
   './js/config.js',

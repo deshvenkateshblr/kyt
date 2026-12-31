@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   const FEEDBACK_EMAIL = 'info@vividnova.com';
-  const APP_VERSION = 127;
+  const APP_VERSION = 128;
 
   function render() {
     if (document.getElementById('kyt-feedback-footer')) return;

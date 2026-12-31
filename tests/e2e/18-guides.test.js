@@ -58,7 +58,7 @@ test('a quest page shows the progress from this device, and Share sends the mess
   const { launch, newPhone } = require('./helpers');
   const { server, browser, base } = await launch();
   try {
-    const { page } = await newPhone(browser);
+    const { page } = await newPhone(browser, { userAgent: 'Mozilla/5.0 (Linux; Android 14) Mobile' });   // a real phone: the system sheet opens directly
     await page.addInitScript(() => {
       localStorage.setItem('kyt_passport', JSON.stringify({ badrinath: { date: '2026-01-01' } }));
       navigator.share = async data => { window.__shared = data; };
@@ -73,6 +73,47 @@ test('a quest page shows the progress from this device, and Share sends the mess
     await page.goto(`${base}/visited.html?quest=char-dham`);
     await page.waitForFunction(() => document.getElementById('quest-share-link').getAttribute('href') === 'quests/char-dham.html');
     assert.deepStrictEqual(page.errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('on a computer, Share offers X and the rest; the system sheet is only under "More apps"', async () => {
+  const { launch } = require('./helpers');
+  const { server, browser, base } = await launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+    const page = await context.newPage();
+    await page.route('**/*', r => (r.request().url().startsWith(base) ? r.continue() : r.abort()));
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.addInitScript(() => {
+      window.__system = []; window.__open = [];
+      navigator.share = async d => { window.__system.push(d); };
+      window.open = u => { window.__open.push(u); };
+    });
+    for (const path of ['guides/india-travel-passport.html', 'quests/char-dham.html']) {
+      await page.goto(`${base}/${path}`);
+      await page.click('[data-share-now]');
+      await page.click('#kyt-share-menu >> text=Post on X');
+      const posted = new URL(await page.evaluate(() => window.__open.pop()));
+      assert.strictEqual(posted.origin + posted.pathname, 'https://x.com/intent/post');
+      assert.ok(posted.searchParams.get('text').includes(`https://vividnova.com/kyt/${path}?src=reader`), 'message and link together');
+      assert.deepStrictEqual(await page.evaluate(() => window.__system), []);
+      await page.click('#kyt-share-menu >> text=More apps');
+      await page.waitForSelector('#kyt-share-menu', { state: 'detached' });
+      assert.strictEqual((await page.evaluate(() => window.__system.splice(0))).length, 1);
+    }
+    // the app's own share buttons go through the same menu, with words and link given separately
+    await page.goto(`${base}/visited.html`);
+    await page.evaluate(() => { window.__done = navigator.share({ text: 'My India so far', url: 'https://vividnova.com/kyt/' }).then(() => 'shared', e => e.name); });
+    await page.click('#kyt-share-menu >> text=Post on X');
+    const posted = new URL(await page.evaluate(() => window.__open.pop()));
+    assert.strictEqual(posted.searchParams.get('url'), 'https://vividnova.com/kyt/');
+    await page.keyboard.press('Escape');
+    assert.strictEqual(await page.evaluate(() => window.__done), 'shared');
+    assert.deepStrictEqual(errors, []);
   } finally {
     await browser.close();
     server.close();

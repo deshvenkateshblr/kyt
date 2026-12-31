@@ -569,3 +569,4 @@ What has been built, newest last. Open work lives in [TODO.md](TODO.md); design 
   - Ending a trip no longer stamps the Passport. A "Stamp your Passport" sheet lists the trip's cities and dates; places only travelled through, or still ahead, are unticked. "Not now" keeps a Stamp Passport button on the past trip.
   - Removed the "verified" wording from the curated trip pages.
   - Every quest has its own page and link under `quests/`, showing progress from this device. Guide and quest pages have a Share button with a ready message.
+  - On computers, Share opens KYT's own menu (WhatsApp, X, LinkedIn, Facebook, Copy, More apps): the system sheet there lists only installed apps.

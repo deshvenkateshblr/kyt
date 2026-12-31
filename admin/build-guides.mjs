@@ -79,6 +79,7 @@ ${main}
     <p>Feedback: <a href="mailto:info@vividnova.com">info@vividnova.com</a></p>
   </div>
 </footer>
+<script src="../js/share-menu.js?v=${version}"></script>
 <script src="../js/counter.js?v=${version}"></script>
 <script src="${g}share.js?v=${version}"></script>${dir === "quests" ? `\n<script src="${g}quest-progress.js?v=${version}"></script>` : ""}
 </body>

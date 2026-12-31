@@ -30,7 +30,11 @@
         if (!navigator.clipboard) return fallback();
         navigator.clipboard.writeText(message).then(function () { b.textContent = "Message copied"; }, fallback);
       };
-      if (!navigator.share) return copy();
+      if (!navigator.share) {
+        // Firefox and others without a system sheet still get the choice of places to post
+        if (window.KYT_SHARE_MENU) return window.KYT_SHARE_MENU({ text: message }).catch(function () {});
+        return copy();
+      }
       // The link goes inside the text: many apps drop the message when the link is passed separately
       navigator.share({ text: message }).catch(function (e) { if (e && e.name !== "AbortError") copy(); });
     }
@@ -40,7 +44,7 @@
     });
     function open(u) { window.open(u, "_blank", "noopener"); }
     add("WhatsApp", "whatsapp", function () { open("https://wa.me/?text=" + encodeURIComponent(text + " " + url)); });
-    add("X", "x", function () { open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(url)); });
+    add("X", "x", function () { open("https://x.com/intent/post?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(url)); });
     // LinkedIn takes only a link, so the message is copied for the person to paste
     add("LinkedIn", "linkedin", function (b) {
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { b.textContent = "Message copied, paste it"; }, function () {});
